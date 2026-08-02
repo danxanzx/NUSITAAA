@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nuestra Carpetita - Fotos de Yasmin & Sol</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Playfair Display -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        brand: {
+                            base: '#08040C',
+                            surface: '#120A1A',
+                            rosegold: '#E8B4B8',
+                            rosegoldGlow: 'rgba(232, 180, 184, 0.4)',
+                            pinkSoft: '#FFB3C6',
+                            accent: '#D4AF37',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body, html {
+            background-color: #08040C;
+            color: #ffffff;
+            -webkit-tap-highlight-color: transparent;
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        /* Lienzo interactivo de fondo */
+        #galleryCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .bg-gradient-overlay {
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 50% 10%, rgba(232, 180, 184, 0.12) 0%, transparent 60%),
+                radial-gradient(circle at 85% 85%, rgba(212, 175, 55, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 15% 50%, rgba(255, 179, 198, 0.06) 0%, transparent 50%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Header con Glassmorphism */
+        .app-header {
+            background: rgba(12, 6, 18, 0.85);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-bottom: 1px solid rgba(232, 180, 184, 0.15);
+            box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Tarjeta de foto con estética premium */
+        .photo-card {
+            background: linear-gradient(145deg, rgba(28, 16, 38, 0.85) 0%, rgba(14, 8, 20, 0.92) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(232, 180, 184, 0.15);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .photo-card:hover {
+            transform: translateY(-6px) scale(1.01);
+            border-color: rgba(232, 180, 184, 0.4);
+            box-shadow: 
+                0 30px 60px -15px rgba(0, 0, 0, 0.9),
+                0 0 25px rgba(232, 180, 184, 0.2);
+        }
+
+        /* Estilo Polaroid especial */
+        .polaroid-mode .photo-card {
+            background: #ffffff;
+            color: #120A1A;
+            padding: 12px 12px 24px 12px;
+            border-radius: 8px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            transform: rotate(var(--polaroid-rotate, 0deg));
+        }
+
+        .polaroid-mode .photo-card:hover {
+            transform: translateY(-8px) rotate(0deg) scale(1.03);
+            z-index: 20;
+        }
+
+        .polaroid-mode .photo-card .photo-title {
+            color: #2b1b30 !important;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .polaroid-mode .photo-card .photo-badge {
+            background: rgba(0, 0, 0, 0.06) !important;
+            color: #666 !important;
+            border: 1px solid rgba(0, 0, 0, 0.1) !important;
+        }
+
+        /* Botón estilo Glass */
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(12px);
+            transition: all 0.25s ease;
+        }
+
+        .glass-btn:hover {
+            background: rgba(232, 180, 184, 0.18);
+            border-color: rgba(232, 180, 184, 0.4);
+            color: #E8B4B8;
+        }
+
+        .glass-btn.active {
+            background: rgba(232, 180, 184, 0.25);
+            border-color: #E8B4B8;
+            color: #E8B4B8;
+            box-shadow: 0 0 15px rgba(232, 180, 184, 0.3);
+        }
+
+        /* Modal Lightbox */
+        .lightbox-modal {
+            background: rgba(5, 2, 8, 0.94);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(232, 180, 184, 0.25); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(232, 180, 184, 0.5); }
+    </style>
+</head>
+<body class="relative min-h-screen pb-20">
+
+    <canvas id="galleryCanvas"></canvas>
+    <div class="bg-gradient-overlay"></div>
+
+    <header class="app-header fixed top-0 left-0 right-0 z-40 transition-all duration-300">
+        <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex items-center justify-between gap-3">
+            
+            <!-- Botón Regresar a Sol Messenger -->
+            <a href="index.html" title="Regresar a Sol Messenger" class="flex items-center gap-2 group text-white/80 hover:text-brand-rosegold transition-colors">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/5 group-hover:bg-brand-rosegold/10 flex items-center justify-center border border-white/10 group-hover:border-brand-rosegold/30 backdrop-blur-md transition-all shadow-md">
+                    <i class="fa-solid fa-arrow-left text-xs sm:text-sm text-white/80 group-hover:text-brand-rosegold"></i>
+                </div>
+                <span class="hidden sm:inline text-xs uppercase tracking-wider font-medium text-white/60 group-hover:text-brand-rosegold">Mensajes</span>
+            </a>
+            
+            <!-- Título central -->
+            <div class="flex items-center gap-3">
+                <div class="relative">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-tr from-brand-rosegold via-brand-pinkSoft to-brand-accent p-[2px] shadow-lg shadow-brand-rosegold/20">
+                        <div class="w-full h-full rounded-full bg-brand-base flex items-center justify-center">
+                            <i class="fa-solid fa-folder-open text-brand-rosegold text-sm"></i>
+                        </div>
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-rosegold opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-rosegold"></span>
+                    </span>
+                </div>
+                
+                <div class="flex flex-col">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-serif italic text-lg sm:text-2xl text-white font-semibold tracking-wide leading-tight">NUESTRA CARPETITA</h1>
+                        <i class="fa-solid fa-sparkles text-xs text-brand-rosegold"></i>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <i class="fa-solid fa-heart text-[9px] text-brand-rosegold animate-pulse"></i>
+                        <span class="text-[10px] sm:text-[11px] text-brand-rosegold/90 uppercase tracking-widest font-medium">conectado contigo</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Acciones rápidas del header -->
+            <div class="flex items-center gap-2">
+                <button id="favoriteFilterBtn" title="Ver Favoritas" class="glass-btn w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs text-white/80">
+                    <i class="fa-solid fa-heart text-brand-rosegold"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="relative z-10 pt-28 sm:pt-36 px-4 max-w-6xl mx-auto">
+        
+        <!-- Hero Banner Informativo -->
+        <div class="mb-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-brand-surface/90 via-brand-surface/60 to-brand-surface/90 border border-brand-rosegold/20 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 w-48 h-48 bg-brand-rosegold/10 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-rosegold/10 border border-brand-rosegold/30 text-brand-rosegold text-xs font-medium mb-3">
+                        <i class="fa-solid fa-camera-retro text-[11px]"></i>
+                        <span>Galería de Momentos Especiaes</span>
+                    </div>
+                    <h2 class="font-serif italic text-2xl sm:text-4xl text-white font-medium mb-2 leading-snug">
+                        Recuerdos Inolvidables con Yasmin
+                    </h2>
+                    <p class="text-xs sm:text-sm text-white/70 max-w-xl font-light leading-relaxed">
+                        Un espacio dedicado a guardar cada sonrisa, cada mirada y cada momento inolvidable. Explora los recuerdos especiales cargados en nuestra carpetita.
+                    </p>
+                </div>
+                
+                <!-- Estadísticas rápidas -->
+                <div class="flex items-center gap-3 self-stretch md:self-auto justify-between md:justify-end">
+                    <div class="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center min-w-[90px]">
+                        <span class="block font-serif text-2xl font-bold text-brand-rosegold" id="totalPhotosCount">12</span>
+                        <span class="text-[10px] uppercase tracking-wider text-white/50 font-medium">Fotos</span>
+                    </div>
+                    <div class="px-4 py-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-center min-w-[90px]">
+                        <span class="block font-serif text-2xl font-bold text-brand-pinkSoft" id="favCount">0</span>
+                        <span class="text-[10px] uppercase tracking-wider text-white/50 font-medium">Favoritas</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8">
+            
+            <!-- Barra de Búsqueda -->
+            <div class="relative flex-1 max-w-md">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-brand-rosegold/60 text-sm"></i>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Buscar fotos o notas..." 
+                    class="w-full bg-brand-surface/80 border border-brand-rosegold/20 focus:border-brand-rosegold/50 rounded-2xl pl-11 pr-10 py-2.5 text-xs sm:text-sm text-white placeholder-white/40 outline-none transition-all shadow-inner backdrop-blur-md"
+                >
+                <button id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white text-xs px-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Botones de Modo de Vista -->
+            <div class="flex items-center gap-2 self-end sm:self-auto bg-brand-surface/60 p-1 rounded-2xl border border-brand-rosegold/15 backdrop-blur-md">
+                <button id="viewGridBtn" title="Vista de Cuadrícula" class="glass-btn active px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 font-medium">
+                    <i class="fa-solid fa-border-all"></i>
+                    <span class="hidden sm:inline">Cuadrícula</span>
+                </button>
+                <button id="viewPolaroidBtn" title="Vista Polaroid" class="glass-btn px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 font-medium">
+                    <i class="fa-solid fa-image"></i>
+                    <span class="hidden sm:inline">Polaroids</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Banner Filtro Activo -->
+        <div id="filterBanner" class="hidden mb-6 p-3 rounded-2xl bg-brand-rosegold/10 border border-brand-rosegold/20 text-xs text-brand-rosegold flex items-center justify-between">
+            <span class="flex items-center gap-2">
+                <i class="fa-solid fa-filter text-xs"></i>
+                <span>Mostrando: <strong id="filterStatusText" class="text-white font-medium"></strong></span>
+            </span>
+            <button id="resetFilterBtn" class="underline hover:text-white text-[11px] font-medium">Restablecer filtros</button>
+        </div>
+
+        <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 transition-all duration-500">
+            <!-- Las tarjetas de fotos YAS1.png a YAS12.png se generan dinámicamente aquí -->
+        </div>
+
+        <!-- Mensaje de Búsqueda Vacía -->
+        <div id="emptyGalleryState" class="hidden text-center py-20 px-4 bg-brand-surface/30 rounded-3xl border border-white/5">
+            <div class="w-14 h-14 rounded-full bg-brand-rosegold/10 border border-brand-rosegold/30 flex items-center justify-center mx-auto mb-4 text-brand-rosegold text-xl">
+                <i class="fa-solid fa-heart-crack"></i>
+            </div>
+            <h3 class="font-serif text-lg text-white font-medium mb-1">No se encontraron fotos</h3>
+            <p class="text-xs text-white/50 font-light max-w-sm mx-auto">No hay recuerdos que coincidan con tu búsqueda o filtro actual.</p>
+        </div>
+    </main>
+
+    <div id="lightboxModal" class="lightbox-modal fixed inset-0 z-50 hidden opacity-0 transition-opacity duration-300 flex flex-col justify-between p-4 sm:p-6">
+        
+        <!-- Lightbox Header -->
+        <div class="flex items-center justify-between z-10">
+            <div class="flex items-center gap-3">
+                <span id="modalPhotoIndex" class="text-xs font-mono px-3 py-1 rounded-full bg-white/10 border border-white/10 text-brand-rosegold">
+                    1 / 12
+                </span>
+                <span id="modalPhotoName" class="font-serif italic text-sm sm:text-lg text-white font-medium">
+                    YAS1.png
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="modalFavBtn" title="Marcar como favorita" class="w-10 h-10 rounded-full bg-white/10 hover:bg-brand-rosegold/20 border border-white/10 text-white flex items-center justify-center transition-all">
+                    <i class="fa-regular fa-heart text-sm"></i>
+                </button>
+                <button id="closeModalBtn" title="Cerrar visor" class="w-10 h-10 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/10 text-white flex items-center justify-center transition-all">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Lightbox Body with Controls and Image -->
+        <div class="relative flex-1 flex items-center justify-center my-4 overflow-hidden">
+            
+            <!-- Botón Anterior -->
+            <button id="prevPhotoBtn" title="Foto anterior" class="absolute left-2 sm:left-6 z-20 w-11 h-11 rounded-full bg-black/40 hover:bg-brand-rosegold/30 border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition-all">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+
+            <!-- Previsualización de Foto -->
+            <div class="relative max-w-4xl max-h-[75vh] flex items-center justify-center overflow-hidden rounded-2xl shadow-2xl border border-white/10">
+                <img id="modalImage" src="" alt="Vista previa" class="max-h-[72vh] w-auto max-w-full object-contain rounded-2xl transition-all duration-300 transform scale-100">
+            </div>
+
+            <!-- Botón Siguiente -->
+            <button id="nextPhotoBtn" title="Foto siguiente" class="absolute right-2 sm:right-6 z-20 w-11 h-11 rounded-full bg-black/40 hover:bg-brand-rosegold/30 border border-white/15 text-white flex items-center justify-center backdrop-blur-md transition-all">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+
+        <!-- Lightbox Footer / Note Editor -->
+        <div class="max-w-xl mx-auto w-full z-10 bg-brand-surface/90 border border-brand-rosegold/20 backdrop-blur-xl p-4 rounded-2xl shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] uppercase tracking-wider text-brand-rosegold font-semibold flex items-center gap-1.5">
+                    <i class="fa-solid fa-pen-nib text-[10px]"></i>
+                    Nota del Recuerdo
+                </span>
+                <span class="text-[10px] text-white/40">Guardado automático</span>
+            </div>
+            <textarea 
+                id="modalNoteInput" 
+                rows="2" 
+                placeholder="Escribe un lindo recuerdo para esta foto..." 
+                class="w-full bg-black/30 border border-white/10 focus:border-brand-rosegold/50 rounded-xl p-2.5 text-xs text-white placeholder-white/30 outline-none resize-none"
+            ></textarea>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-brand-surface/90 border border-brand-rosegold/30 backdrop-blur-md px-4 py-2.5 rounded-full text-xs text-brand-rosegold flex items-center gap-2 shadow-2xl transition-all duration-300 opacity-0 pointer-events-none translate-y-4">
+        <i class="fa-solid fa-heart-circle-check text-sm"></i>
+        <span id="toastMsg">Acción guardada</span>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('galleryCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+
+        const colors = [
+            '232, 180, 184', // Rose Gold
+            '255, 179, 198', // Soft Pink
+            '212, 175, 55',  // Champagne Accent
+            '255, 255, 255'  // White Glow
+        ];
+
+        class HeartParticle {
+            constructor() {
+                this.reset(true);
+            }
+
+            reset(initial = false) {
+                this.x = Math.random() * width;
+                this.y = initial ? Math.random() * height : height + 20;
+                this.targetSize = Math.random() * 1.3 + 0.5;
+                this.size = initial ? this.targetSize : 0;
+                this.life = initial ? Math.random() * 220 : 0;
+                this.maxLife = Math.random() * 250 + 180;
+                this.speedY = (Math.random() * 0.22) + 0.1;
+                this.speedX = (Math.random() - 0.5) * 0.12;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.maxOpacity = Math.random() * 0.2 + 0.05;
+            }
+
+            update() {
+                this.life++;
+                this.y -= this.speedY;
+                this.x += Math.sin(this.life * 0.02) * 0.2 + this.speedX;
+
+                if (this.size < this.targetSize) {
+                    this.size += 0.02;
+                }
+
+                if (this.life >= this.maxLife || this.y < -30) {
+                    this.reset(false);
+                }
+            }
+
+            draw() {
+                let opacity = 0;
+                const fade = 50;
+
+                if (this.life < fade) {
+                    opacity = (this.life / fade) * this.maxOpacity;
+                } else if (this.life > this.maxLife - fade) {
+                    opacity = ((this.maxLife - this.life) / fade) * this.maxOpacity;
+                } else {
+                    opacity = this.maxOpacity;
+                }
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.scale(this.size, this.size);
+
+                ctx.shadowColor = `rgba(${this.color}, ${opacity * 1.5})`;
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = `rgba(${this.color}, ${opacity})`;
+
+                ctx.beginPath();
+                ctx.moveTo(0, 3);
+                ctx.bezierCurveTo(0, 3, 2.5, -3, 6, -3);
+                ctx.bezierCurveTo(10, -3, 10, 2.5, 10, 2.5);
+                ctx.bezierCurveTo(10, 5, 6, 8, 0, 12);
+                ctx.bezierCurveTo(-6, 8, -10, 5, -10, 2.5);
+                ctx.bezierCurveTo(-10, 2.5, -10, -3, -6, -3);
+                ctx.bezierCurveTo(-2.5, -3, 0, 3, 0, 3);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        function initCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            const count = window.innerWidth < 768 ? 25 : 45;
+            particles = [];
+            for (let i = 0; i < count; i++) {
+                particles.push(new HeartParticle());
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, width, height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateCanvas);
+        }
+
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+        animateCanvas();
+    </script>
+
+    <script>
+        // Lista de las 12 fotos
+        const TOTAL_PHOTOS = 12;
+        let photosData = [];
+        let favorites = JSON.parse(localStorage.getItem('sol_yas_favs') || '[]');
+        let photoNotes = JSON.parse(localStorage.getItem('sol_yas_notes') || '{}');
+        
+        let currentFilterFav = false;
+        let currentPolaroidView = false;
+        let currentActiveIndex = 0;
+
+        // Generar lista inicial de fotos YAS1.png a YAS12.png
+        for (let i = 1; i <= TOTAL_PHOTOS; i++) {
+            photosData.push({
+                id: i,
+                filename: `YAS${i}.png`,
+                title: `Recuerdo Especial #${i}`,
+                // Fallback de alta calidad si no existe aún el archivo local en el entorno de pruebas
+                fallbackUrl: `https://placehold.co/600x800/180c24/e8b4b8?text=Yasmin+%26+Sol+%23${i}`
+            });
+        }
+
+        const galleryGrid = document.getElementById('galleryGrid');
+        const emptyState = document.getElementById('emptyGalleryState');
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const favoriteFilterBtn = document.getElementById('favoriteFilterBtn');
+        const viewGridBtn = document.getElementById('viewGridBtn');
+        const viewPolaroidBtn = document.getElementById('viewPolaroidBtn');
+        const filterBanner = document.getElementById('filterBanner');
+        const filterStatusText = document.getElementById('filterStatusText');
+        const resetFilterBtn = document.getElementById('resetFilterBtn');
+        const favCountSpan = document.getElementById('favCount');
+
+        // Modal Lightbox Elements
+        const lightboxModal = document.getElementById('lightboxModal');
+        const modalImage = document.getElementById('modalImage');
+        const modalPhotoName = document.getElementById('modalPhotoName');
+        const modalPhotoIndex = document.getElementById('modalPhotoIndex');
+        const modalFavBtn = document.getElementById('modalFavBtn');
+        const modalNoteInput = document.getElementById('modalNoteInput');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const prevPhotoBtn = document.getElementById('prevPhotoBtn');
+        const nextPhotoBtn = document.getElementById('nextPhotoBtn');
+
+        function updateFavCounter() {
+            favCountSpan.textContent = favorites.length;
+        }
+
+        function isFavorite(id) {
+            return favorites.includes(id);
+        }
+
+        function toggleFavorite(id) {
+            if (isFavorite(id)) {
+                favorites = favorites.filter(favId => favId !== id);
+                showToast('Eliminada de favoritas');
+            } else {
+                favorites.push(id);
+                showToast('Añadida a tus favoritas');
+            }
+            localStorage.setItem('sol_yas_favs', JSON.stringify(favorites));
+            updateFavCounter();
+            renderGallery();
+
+            if (!lightboxModal.classList.contains('hidden')) {
+                updateModalFavState();
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+            }, 2200);
+        }
+
+        function renderGallery() {
+            const query = searchInput.value.trim().toLowerCase();
+
+            let list = photosData.filter(photo => {
+                const isFav = isFavorite(photo.id);
+                if (currentFilterFav && !isFav) return false;
+
+                const noteText = (photoNotes[photo.id] || '').toLowerCase();
+                const titleText = photo.title.toLowerCase();
+                const fileText = photo.filename.toLowerCase();
+
+                if (query !== '') {
+                    const matchQuery = noteText.includes(query) || titleText.includes(query) || fileText.includes(query);
+                    if (!matchQuery) return false;
+                }
+
+                return true;
+            });
+
+            // Actualizar banners de filtro
+            if (currentFilterFav || query !== '') {
+                filterBanner.classList.remove('hidden');
+                let parts = [];
+                if (currentFilterFav) parts.push('Solo Favoritas');
+                if (query !== '') parts.push(`Búsqueda: "${query}"`);
+                filterStatusText.textContent = parts.join(' • ');
+            } else {
+                filterBanner.classList.add('hidden');
+            }
+
+            if (list.length === 0) {
+                galleryGrid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            galleryGrid.innerHTML = '';
+
+            list.forEach((photo, index) => {
+                const isFav = isFavorite(photo.id);
+                const customNote = photoNotes[photo.id] || '';
+                
+                const card = document.createElement('div');
+                card.className = 'photo-card group cursor-pointer';
+                card.style.animationDelay = `${index * 0.05}s`;
+
+                if (currentPolaroidView) {
+                    const randomRot = ((photo.id % 5) - 2) * 2;
+                    card.style.setProperty('--polaroid-rotate', `${randomRot}deg`);
+                }
+
+                card.innerHTML = `
+                    <div class="relative overflow-hidden rounded-xl aspect-[3/4] bg-brand-surface/80">
+                        <img 
+                            src="${photo.filename}" 
+                            onerror="this.onerror=null; this.src='${photo.fallbackUrl}';"
+                            alt="${photo.title}" 
+                            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            loading="lazy"
+                        >
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-3">
+                            <div class="flex justify-between items-center">
+                                <span class="photo-badge text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/40 border border-white/20 text-brand-rosegold backdrop-blur-md">
+                                    ${photo.filename}
+                                </span>
+                                <button onclick="event.stopPropagation(); toggleFavorite(${photo.id});" class="w-8 h-8 rounded-full bg-black/50 border border-white/20 text-white flex items-center justify-center hover:scale-110 transition-transform">
+                                    <i class="${isFav ? 'fa-solid text-brand-pinkSoft' : 'fa-regular'} fa-heart"></i>
+                                </button>
+                            </div>
+
+                            <div class="text-left">
+                                <span class="text-xs font-semibold text-white block">${photo.title}</span>
+                                ${customNote ? `<p class="text-[11px] text-brand-rosegold line-clamp-1 italic mt-0.5">${customNote}</p>` : ''}
+                            </div>
+                        </div>
+
+                        ${isFav && !currentPolaroidView ? `
+                            <div class="absolute top-2 right-2 w-7 h-7 rounded-full bg-brand-base/80 border border-brand-rosegold/40 flex items-center justify-center text-brand-rosegold text-xs shadow-md">
+                                <i class="fa-solid fa-heart text-brand-pinkSoft"></i>
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    ${currentPolaroidView ? `
+                        <div class="mt-2 text-center">
+                            <h4 class="photo-title text-sm font-semibold">${photo.title}</h4>
+                            <p class="text-[11px] text-gray-500 font-sans italic">${customNote ? `"${customNote}"` : photo.filename}</p>
+                        </div>
+                    ` : ''}
+                `;
+
+                card.addEventListener('click', () => openLightbox(photo.id));
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        function openLightbox(photoId) {
+            const index = photosData.findIndex(p => p.id === photoId);
+            if (index === -1) return;
+
+            currentActiveIndex = index;
+            updateModalContent();
+
+            lightboxModal.classList.remove('hidden');
+            setTimeout(() => {
+                lightboxModal.classList.remove('opacity-0');
+            }, 10);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            lightboxModal.classList.add('opacity-0');
+            setTimeout(() => {
+                lightboxModal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        function updateModalContent() {
+            const photo = photosData[currentActiveIndex];
+            modalImage.src = photo.filename;
+            modalImage.onerror = () => {
+                modalImage.src = photo.fallbackUrl;
+            };
+
+            modalPhotoName.textContent = photo.title;
+            modalPhotoIndex.textContent = `${currentActiveIndex + 1} / ${TOTAL_PHOTOS}`;
+
+            // Actualizar Nota
+            modalNoteInput.value = photoNotes[photo.id] || '';
+            updateModalFavState();
+        }
+
+        function updateModalFavState() {
+            const photo = photosData[currentActiveIndex];
+            const isFav = isFavorite(photo.id);
+            modalFavBtn.innerHTML = isFav 
+                ? '<i class="fa-solid fa-heart text-brand-pinkSoft text-base"></i>' 
+                : '<i class="fa-regular fa-heart text-white text-base"></i>';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGallery();
+            updateFavCounter();
+
+            // Filtros de Búsqueda
+            searchInput.addEventListener('input', () => {
+                if (searchInput.value.trim() !== '') {
+                    clearSearchBtn.classList.remove('hidden');
+                } else {
+                    clearSearchBtn.classList.add('hidden');
+                }
+                renderGallery();
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                clearSearchBtn.classList.add('hidden');
+                renderGallery();
+            });
+
+            favoriteFilterBtn.addEventListener('click', () => {
+                currentFilterFav = !currentFilterFav;
+                favoriteFilterBtn.classList.toggle('active', currentFilterFav);
+                renderGallery();
+            });
+
+            resetFilterBtn.addEventListener('click', () => {
+                currentFilterFav = false;
+                favoriteFilterBtn.classList.remove('active');
+                searchInput.value = '';
+                clearSearchBtn.classList.add('hidden');
+                renderGallery();
+            });
+
+            // Cambio de Vistas
+            viewGridBtn.addEventListener('click', () => {
+                currentPolaroidView = false;
+                document.body.classList.remove('polaroid-mode');
+                viewGridBtn.classList.add('active');
+                viewPolaroidBtn.classList.remove('active');
+                renderGallery();
+            });
+
+            viewPolaroidBtn.addEventListener('click', () => {
+                currentPolaroidView = true;
+                document.body.classList.add('polaroid-mode');
+                viewPolaroidBtn.classList.add('active');
+                viewGridBtn.classList.remove('active');
+                renderGallery();
+            });
+
+            // Lightbox Event Listeners
+            closeModalBtn.addEventListener('click', closeLightbox);
+            modalFavBtn.addEventListener('click', () => {
+                const photo = photosData[currentActiveIndex];
+                toggleFavorite(photo.id);
+            });
+
+            prevPhotoBtn.addEventListener('click', () => {
+                currentActiveIndex = (currentActiveIndex - 1 + TOTAL_PHOTOS) % TOTAL_PHOTOS;
+                updateModalContent();
+            });
+
+            nextPhotoBtn.addEventListener('click', () => {
+                currentActiveIndex = (currentActiveIndex + 1) % TOTAL_PHOTOS;
+                updateModalContent();
+            });
+
+            // Guardado automático de notas de recuerdos
+            modalNoteInput.addEventListener('input', () => {
+                const photo = photosData[currentActiveIndex];
+                photoNotes[photo.id] = modalNoteInput.value;
+                localStorage.setItem('sol_yas_notes', JSON.stringify(photoNotes));
+                renderGallery();
+            });
+
+            // Navegación con teclado en el Lightbox
+            document.addEventListener('keydown', (e) => {
+                if (lightboxModal.classList.contains('hidden')) return;
+
+                if (e.key === 'Escape') closeLightbox();
+                if (e.key === 'ArrowLeft') prevPhotoBtn.click();
+                if (e.key === 'ArrowRight') nextPhotoBtn.click();
+            });
+        });
+    </script>
+</body>
+</html>

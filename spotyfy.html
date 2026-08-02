@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <!-- Meta viewport ajustado estrictamente para comportarse como una app nativa -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Spotify - Para Yasmin</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        spotify: {
+                            black: '#000000',
+                            base: 'rgba(18, 18, 18, 0.4)', /* Ajustado para dejar ver la galaxia */
+                            card: 'rgba(24, 24, 24, 0.6)',
+                            hover: 'rgba(40, 40, 40, 0.7)',
+                            text: '#b3b3b3',
+                            white: '#ffffff',
+                            /* Rosado elegante, tipo blush/rose */
+                            pink: '#E1306C', 
+                            pinkHover: '#F75C96',
+                            pinkDark: '#8A153A'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body, html {
+            background-color: #050005; /* Fondo oscuro espacial base */
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none; /* Evita el "rebote" al scrollear en móvil */
+        }
+        
+        /* Scrollbars elegantes */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Degradados ajustados para permitir transparencia hacia la galaxia */
+        .gradient-bg {
+            background: linear-gradient(to bottom, rgba(225, 48, 108, 0.4) 0%, rgba(18, 18, 18, 0.6) 100%);
+        }
+
+        .immersive-gradient {
+            background: linear-gradient(to bottom, rgba(225, 48, 108, 0.6) 0%, rgba(0, 0, 0, 0.9) 80%);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+        }
+
+        /* Sliders profesionales */
+        .range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s, transform 0.1s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .range-slider::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+        }
+
+        @media (hover: hover) {
+            .slider-container:hover .range-slider::-webkit-slider-thumb {
+                opacity: 1;
+            }
+            .slider-container:hover .range-slider {
+                background: #E1306C;
+            }
+        }
+        @media (hover: none) {
+            .range-slider::-webkit-slider-thumb {
+                opacity: 1;
+                width: 14px;
+                height: 14px;
+            }
+            .range-slider {
+                background: rgba(255, 255, 255, 0.3);
+            }
+        }
+
+        .album-shadow {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+
+        /* Paneles de cristal para resaltar sobre la galaxia */
+        .glass-panel {
+            background: rgba(18, 18, 18, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* Animaciones para la vista maximizada */
+        .view-transition {
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease;
+        }
+        .maximized-hidden {
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .maximized-visible {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        /* Animación para pulso sutil en la tarjeta de dedicatoria */
+        @keyframes subtle-glow {
+            0%, 100% { box-shadow: 0 0 15px rgba(225, 48, 108, 0.1); }
+            50% { box-shadow: 0 0 25px rgba(225, 48, 108, 0.3); }
+        }
+        .dedication-card {
+            animation: subtle-glow 4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-spotify-white font-sans antialiased select-none h-screen w-screen overflow-hidden flex flex-col relative">
+
+    <canvas id="galaxyCanvas" class="fixed inset-0 z-[-1] pointer-events-none w-full h-full"></canvas>
+
+    <div class="flex flex-1 h-[calc(100vh-75px)] md:h-[calc(100vh-90px)] overflow-hidden md:p-2 gap-2 relative z-0">
+        
+        <!-- SIDEBAR IZQUIERDA (Desktop) -->
+        <aside class="w-[280px] glass-panel rounded-lg flex-col shrink-0 hidden md:flex overflow-hidden border border-white/5">
+            <div class="p-6 pb-2">
+                <div class="flex items-center gap-2 font-bold text-xl mb-6 cursor-pointer hover:text-white transition">
+                    <i class="fa-brands fa-spotify text-3xl"></i>
+                    <span class="tracking-tight">Spotify</span>
+                </div>
+                <nav class="flex flex-col gap-4 font-semibold text-spotify-text text-sm mb-4">
+                    <a href="index.html" class="flex items-center gap-4 hover:text-white transition">
+                        <i class="fa-solid fa-house text-xl"></i> Inicio
+                    </a>
+                    <a href="#" class="flex items-center gap-4 hover:text-white transition">
+                        <i class="fa-solid fa-magnifying-glass text-xl"></i> Buscar
+                    </a>
+                </nav>
+            </div>
+
+            <div class="flex-1 glass-panel flex flex-col overflow-hidden rounded-lg mx-2 mb-2 border border-white/5">
+                <div class="p-4 flex items-center justify-between text-spotify-text font-semibold hover:text-white transition cursor-pointer sticky top-0 z-10 glass-panel">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-book-bookmark text-xl"></i>
+                        <span>Tu Biblioteca</span>
+                    </div>
+                </div>
+                
+                <div class="overflow-y-auto flex-1 p-2">
+                    <div class="flex items-center gap-3 p-2 bg-white/5 hover:bg-white/10 rounded-md cursor-pointer transition">
+                        <img src="PORT.png" alt="Portada" class="w-12 h-12 rounded object-cover shadow" onerror="this.src='https://placehold.co/100x100/181818/ffffff?text=Y'">
+                        <div class="flex flex-col overflow-hidden">
+                            <span class="text-white font-medium text-sm truncate">Para Yasmin</span>
+                            <span class="text-spotify-text text-xs truncate flex items-center gap-1">
+                                <i class="fa-solid fa-thumbtack text-spotify-pink text-[10px]"></i> Playlist
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 glass-card md:rounded-lg overflow-y-auto flex flex-col relative w-full h-full" id="mainContainer">
+            
+            <!-- Barra Superior (Transparente y Sticky) -->
+            <div class="sticky top-0 z-20 h-16 flex items-center justify-between px-4 md:px-6 bg-transparent transition-all duration-300" id="topBar">
+                <div class="absolute inset-0 bg-black/60 backdrop-blur-md opacity-0 transition-opacity duration-300" id="topBarBg"></div>
+                
+                <div class="flex gap-2 relative z-10">
+                    <a href="index.html" class="w-8 h-8 rounded-full bg-black/60 flex items-center justify-center text-white hover:scale-105 transition backdrop-blur-sm">
+                        <i class="fa-solid fa-chevron-left text-sm"></i>
+                    </a>
+                    <button class="w-8 h-8 rounded-full bg-black/40 hidden md:flex items-center justify-center text-spotify-text opacity-50 cursor-not-allowed">
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </button>
+                </div>
+                <div class="flex items-center gap-3 relative z-10">
+                    <button class="w-8 h-8 rounded-full bg-[#E1306C] flex items-center justify-center text-white font-bold text-sm shadow-lg hover:scale-105 transition">
+                        Y
+                    </button>
+                </div>
+            </div>
+
+            <!-- Banner Playlist (Adaptable) -->
+            <div class="gradient-bg px-4 md:px-6 pt-4 pb-6 md:pb-8 flex flex-col md:flex-row items-center md:items-end gap-5 md:gap-6 relative text-center md:text-left mt-[-64px] pt-[80px]">
+                <img src="PORT.png" alt="Para Yasmin" class="w-48 h-48 md:w-56 md:h-56 rounded shadow-[0_15px_50px_rgba(0,0,0,0.8)] object-cover flex-shrink-0" onerror="this.src='https://placehold.co/300x300/181818/ffffff?text=Portada'">
+                
+                <div class="flex flex-col items-center md:items-start w-full">
+                    <span class="text-xs font-semibold uppercase mb-1 hidden md:block tracking-wider">Playlist Privada</span>
+                    <h1 class="text-4xl sm:text-5xl md:text-7xl font-extrabold tracking-tighter mb-1 md:mb-2 w-full drop-shadow-lg text-white">Para Yasmin</h1>
+                    <h2 class="text-xl md:text-2xl font-bold text-spotify-pink mb-3 md:mb-4 drop-shadow-md">El amor de mi vida</h2>
+                    <p class="text-spotify-text text-sm md:text-base font-medium mb-3 opacity-90 max-w-lg">
+                        Una selección exclusiva de temas que narran nuestra historia y lo que construimos.
+                    </p>
+                    <div class="flex flex-wrap justify-center md:justify-start items-center gap-2 text-xs md:text-sm font-medium text-white">
+                        <i class="fa-brands fa-spotify text-spotify-pink text-base md:text-lg"></i>
+                        <span class="font-bold hover:underline cursor-pointer">Hecho con amor</span>
+                        <span class="text-spotify-text font-normal">• 5 canciones, <span id="totalPlaylistTime">calculando...</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controles Principales Playlist -->
+            <div class="px-4 md:px-6 py-4 md:py-6 flex items-center justify-between md:justify-start gap-6 relative z-10 bg-black/10 backdrop-blur-sm">
+                <div class="flex items-center gap-6">
+                    <button onclick="togglePlay()" class="w-14 h-14 md:w-16 md:h-16 bg-spotify-pink hover:bg-spotify-pinkHover md:hover:scale-105 rounded-full flex items-center justify-center text-black shadow-[0_8px_20px_rgba(225,48,108,0.4)] transition-all duration-200">
+                        <i class="fa-solid fa-play ml-1 text-xl md:text-2xl" id="mainPlayIcon"></i>
+                    </button>
+                    <button class="text-spotify-text hover:text-white text-2xl md:text-3xl transition-transform hover:scale-105">
+                        <i class="fa-solid fa-circle-arrow-down"></i>
+                    </button>
+                    <button class="text-spotify-text hover:text-white text-2xl transition-transform hover:scale-105 hidden md:block">
+                        <i class="fa-solid fa-ellipsis"></i>
+                    </button>
+                </div>
+                <button onclick="toggleShuffle()" class="text-spotify-text hover:text-white text-xl md:hidden transition p-2" id="mobileShuffleBtn">
+                    <i class="fa-solid fa-shuffle"></i>
+                </button>
+            </div>
+
+            <!-- Tabla de Canciones -->
+            <div class="px-2 md:px-6 pb-32 md:pb-24">
+                <!-- Header tabla (solo PC) -->
+                <div class="hidden md:grid grid-cols-[16px_minmax(120px,_4fr)_minmax(120px,_2fr)_minmax(120px,_1fr)] gap-4 px-4 py-2 border-b border-white/10 text-spotify-text text-sm font-medium mb-3">
+                    <div class="text-right">#</div>
+                    <div>Título</div>
+                    <div>Álbum</div>
+                    <div class="text-right flex justify-end"><i class="fa-regular fa-clock"></i></div>
+                </div>
+                
+                <div id="songList" class="flex flex-col gap-1 md:gap-0">
+                    <!-- JS inyecta filas aquí -->
+                </div>
+            </div>
+        </main>
+
+        <aside id="rightSidebar" class="w-[320px] glass-panel rounded-lg flex-col shrink-0 hidden lg:flex overflow-hidden border border-white/5">
+            <div class="p-4 flex items-center justify-between border-b border-white/5">
+                <span class="font-bold text-sm">Historia de la canción</span>
+                <button class="text-spotify-text hover:text-white text-sm w-6 h-6 flex items-center justify-center rounded-full hover:bg-white/10 transition"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <div class="p-4 flex-1 overflow-y-auto">
+                <img id="sidebarCover" src="PORT.png" alt="Cover" class="w-full aspect-square rounded-lg object-cover mb-4 shadow-[0_8px_25px_rgba(0,0,0,0.5)]" onerror="this.src='https://placehold.co/300x300/181818/ffffff?text=Track'">
+                
+                <div class="flex justify-between items-start mb-6">
+                    <div class="w-[85%] pr-2">
+                        <h2 id="sidebarTitle" class="text-xl font-bold tracking-tight hover:underline cursor-pointer mb-1 truncate text-white">Título</h2>
+                        <p id="sidebarArtist" class="text-spotify-text text-sm font-medium hover:underline cursor-pointer truncate">Artista</p>
+                    </div>
+                    <button onclick="toggleLikeCurrent()" class="text-spotify-text hover:text-spotify-pink transition pt-1 flex-shrink-0 hover:scale-110">
+                        <i class="fa-regular fa-heart text-xl" id="sidebarLikeIcon"></i>
+                    </button>
+                </div>
+
+                <div class="glass-card rounded-lg p-5 dedication-card relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-spotify-pink/5 opacity-0 group-hover:opacity-100 transition duration-300"></div>
+                    <div class="flex items-center gap-2 mb-3 relative z-10">
+                        <i class="fa-solid fa-quote-left text-spotify-pink text-sm opacity-80"></i>
+                        <h3 class="font-bold text-xs uppercase tracking-wider text-spotify-text">Para Yasmin</h3>
+                    </div>
+                    <p id="sidebarDedication" class="text-white/90 text-sm leading-relaxed italic relative z-10 font-medium">
+                        Selecciona una canción para leer por qué fue elegida especialmente para ti.
+                    </p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- REPRODUCTOR INFERIOR (Adaptativo, respeta Safe Areas) -->
+    <footer class="h-[75px] md:h-[90px] glass-panel px-2 md:px-4 flex items-center justify-between z-40 w-full fixed bottom-0 left-0 border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+        
+        <!-- Info Izquierda -->
+        <div class="flex items-center gap-3 md:gap-4 w-full md:w-[30%] min-w-0 md:min-w-[180px] cursor-pointer md:cursor-default" onclick="handleBottomPlayerClick(event)">
+            <div class="relative group flex-shrink-0 ml-1 md:ml-0" onclick="if(window.innerWidth >= 768) toggleMaximize()">
+                <img id="bottomCover" src="PORT.png" alt="Cover" class="w-12 h-12 md:w-14 md:h-14 rounded object-cover shadow-md" onerror="this.src='https://placehold.co/100x100/181818/ffffff?text=C'">
+                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 hidden md:flex items-center justify-center rounded transition cursor-pointer">
+                    <i class="fa-solid fa-chevron-up text-white text-sm"></i>
+                </div>
+            </div>
+            <div class="flex flex-col justify-center overflow-hidden w-full md:w-auto">
+                <span id="bottomTitle" class="text-white text-sm font-semibold truncate hover:underline cursor-pointer" onclick="if(window.innerWidth >= 768) toggleMaximize()">Selecciona una canción</span>
+                <span id="bottomArtist" class="text-spotify-text text-xs font-medium truncate hover:underline cursor-pointer">Artista</span>
+            </div>
+            <!-- Like visible en móvil y PC -->
+            <button onclick="toggleLikeCurrent(); event.stopPropagation();" class="text-spotify-text hover:text-spotify-pink transition p-2 md:p-1 flex-shrink-0 ml-auto md:ml-2">
+                <i class="fa-regular fa-heart text-base md:text-lg" id="bottomLikeIcon"></i>
+            </button>
+            
+            <!-- Controles Rápidos Móvil integrados aquí -->
+            <button onclick="togglePlay(); event.stopPropagation();" class="text-white w-10 h-10 flex md:hidden items-center justify-center transition flex-shrink-0 ml-1">
+                <i class="fa-solid fa-play text-xl" id="mobilePlayPauseIcon"></i>
+            </button>
+        </div>
+
+        <!-- Controles Centro Desktop -->
+        <div class="hidden md:flex flex-col items-center justify-center gap-2 w-[40%] max-w-[722px]">
+            <div class="flex items-center gap-6 text-spotify-text">
+                <button onclick="toggleShuffle()" class="hover:text-white transition text-[15px]" id="desktopShuffleBtn"><i class="fa-solid fa-shuffle"></i></button>
+                <button onclick="playPrevTrack()" class="hover:text-white transition text-[20px] hover:scale-110"><i class="fa-solid fa-backward-step"></i></button>
+                <button onclick="togglePlay()" class="w-8 h-8 bg-white hover:scale-105 rounded-full flex items-center justify-center text-black transition shadow">
+                    <i class="fa-solid fa-play ml-0.5 text-sm" id="bottomPlayPauseIcon"></i>
+                </button>
+                <button onclick="playNextTrack()" class="hover:text-white transition text-[20px] hover:scale-110"><i class="fa-solid fa-forward-step"></i></button>
+                <button onclick="toggleRepeat()" class="hover:text-white transition text-[15px]" id="repeatBtn"><i class="fa-solid fa-repeat"></i></button>
+            </div>
+            <div class="w-full flex items-center gap-2 text-xs text-spotify-text font-medium slider-container">
+                <span id="bottomCurrentTime" class="w-10 text-right">0:00</span>
+                <input type="range" id="bottomProgressBar" min="0" max="100" value="0" step="0.1" oninput="seekTrack(this.value)" class="w-full range-slider flex-1">
+                <span id="bottomTotalTime" class="w-10 text-left">0:00</span>
+            </div>
+        </div>
+
+        <!-- Extra Derecha Desktop -->
+        <div class="hidden md:flex items-center justify-end gap-4 w-[30%] min-w-[180px] text-spotify-text">
+            <button class="hover:text-white transition" title="Letras"><i class="fa-solid fa-microphone text-sm"></i></button>
+            <button class="hover:text-white transition"><i class="fa-solid fa-list text-sm"></i></button>
+            <button onclick="toggleMaximize()" class="hover:text-white transition hover:scale-110" title="Expandir"><i class="fa-solid fa-up-right-and-down-left-from-center text-sm"></i></button>
+            <div class="flex items-center gap-2 w-[93px] slider-container group">
+                <i class="fa-solid fa-volume-high text-sm hover:text-white cursor-pointer" id="volumeIcon" onclick="changeVolume(audio.volume > 0 ? 0 : 0.8)"></i>
+                <input type="range" id="bottomVolumeBar" min="0" max="1" step="0.01" value="0.8" oninput="changeVolume(this.value)" class="w-full range-slider">
+            </div>
+        </div>
+        
+        <!-- Barra de progreso miniatura para móvil pegada al borde inferior -->
+        <div class="absolute bottom-0 left-0 w-full h-[2px] bg-white/10 md:hidden z-50">
+            <div id="mobileMiniProgress" class="h-full bg-spotify-pink w-0 transition-all duration-75 rounded-r"></div>
+        </div>
+    </footer>
+
+    <div id="maximizedView" class="fixed inset-0 z-50 immersive-gradient flex flex-col view-transition maximized-hidden overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+        
+        <!-- Header Maximizado -->
+        <div class="px-6 py-4 md:p-6 flex justify-between items-center sticky top-0 z-10 bg-gradient-to-b from-black/50 to-transparent">
+            <button onclick="toggleMaximize()" class="w-10 h-10 flex items-center justify-start md:justify-center text-white transition hover:text-spotify-pink drop-shadow-md">
+                <i class="fa-solid fa-chevron-down text-2xl md:text-xl"></i>
+            </button>
+            <div class="flex flex-col items-center drop-shadow-md">
+                <span class="text-[10px] md:text-xs font-bold tracking-widest uppercase text-spotify-text mb-1">Reproduciendo playlist</span>
+                <span class="text-xs md:text-sm font-bold text-white tracking-wide">Para Yasmin</span>
+            </div>
+            <button class="w-10 h-10 flex items-center justify-end md:justify-center text-white transition hover:text-spotify-pink drop-shadow-md">
+                <i class="fa-solid fa-ellipsis-vertical text-xl md:text-base"></i>
+            </button>
+        </div>
+
+        <!-- Contenido principal maximizado -->
+        <div class="flex-1 flex flex-col lg:flex-row items-center justify-start lg:justify-center px-6 md:px-12 lg:gap-16 max-w-7xl mx-auto w-full mt-2 lg:mt-0 pb-10">
+            
+            <!-- Portada en Grande (Se adapta a móvil 100% ancho) -->
+            <div class="w-full max-w-[340px] md:max-w-md lg:max-w-lg aspect-square flex-shrink-0 mx-auto lg:mx-0 mb-6 lg:mb-0">
+                <img id="maxCover" src="PORT.png" alt="Cover" class="w-full h-full object-cover rounded-xl album-shadow" onerror="this.src='https://placehold.co/600x600/181818/ffffff?text=M'">
+            </div>
+
+            <!-- Controles y Letras -->
+            <div class="flex flex-col w-full max-w-[340px] md:max-w-xl mx-auto lg:mx-0">
+                
+                <!-- Info y Like -->
+                <div class="flex justify-between items-end mb-4 md:mb-8">
+                    <div class="w-[80%] pr-4">
+                        <h1 id="maxTitle" class="text-2xl md:text-4xl lg:text-5xl font-extrabold tracking-tighter mb-1 line-clamp-1 md:line-clamp-2 text-white">Título</h1>
+                        <p id="maxArtist" class="text-lg md:text-xl lg:text-2xl text-spotify-text font-medium truncate">Artista</p>
+                    </div>
+                    <button onclick="toggleLikeCurrent()" class="text-spotify-text hover:text-spotify-pink transition text-3xl md:text-4xl pb-1 hover:scale-110">
+                        <i class="fa-regular fa-heart" id="maxLikeIcon"></i>
+                    </button>
+                </div>
+                
+                <!-- Barra de progreso -->
+                <div class="w-full flex flex-col gap-2 mb-6">
+                    <div class="slider-container relative pt-2">
+                        <input type="range" id="maxProgressBar" min="0" max="100" value="0" step="0.1" oninput="seekTrack(this.value)" class="w-full range-slider block">
+                    </div>
+                    <div class="flex justify-between text-xs md:text-sm font-medium text-spotify-text opacity-80">
+                        <span id="maxCurrentTime">0:00</span>
+                        <span id="maxTotalTime">0:00</span>
+                    </div>
+                </div>
+                
+                <!-- Botones de Reproducción -->
+                <div class="flex items-center justify-between w-full mb-8 px-1">
+                    <button onclick="toggleShuffle()" class="text-spotify-text hover:text-white transition text-xl md:text-2xl p-2" id="maxShuffleBtn"><i class="fa-solid fa-shuffle"></i></button>
+                    
+                    <div class="flex items-center gap-6 md:gap-8">
+                        <button onclick="playPrevTrack()" class="text-white hover:text-spotify-pink transition text-3xl md:text-4xl"><i class="fa-solid fa-backward-step"></i></button>
+                        <button onclick="togglePlay()" class="w-16 h-16 md:w-20 md:h-20 bg-spotify-pink hover:bg-spotify-pinkHover hover:scale-105 rounded-full flex items-center justify-center text-black transition shadow-[0_10px_20px_rgba(225,48,108,0.4)]">
+                            <i class="fa-solid fa-play ml-1 text-2xl md:text-3xl" id="maxPlayPauseIcon"></i>
+                        </button>
+                        <button onclick="playNextTrack()" class="text-white hover:text-spotify-pink transition text-3xl md:text-4xl"><i class="fa-solid fa-forward-step"></i></button>
+                    </div>
+
+                    <button onclick="toggleRepeat()" class="text-spotify-text hover:text-white transition text-xl md:text-2xl p-2" id="maxRepeatBtn"><i class="fa-solid fa-repeat"></i></button>
+                </div>
+
+                <!-- Tarjeta de Dedicatoria (Estilo Lyrics) -->
+                <div class="glass-card rounded-2xl p-5 md:p-6 dedication-card relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-spotify-pink/10 opacity-50 group-hover:opacity-100 transition duration-500"></div>
+                    <div class="flex items-center gap-3 mb-3 relative z-10">
+                        <i class="fa-solid fa-quote-left text-spotify-pink text-lg md:text-xl drop-shadow"></i>
+                        <span class="text-xs md:text-sm font-bold uppercase tracking-widest text-spotify-text">Mensaje Especial</span>
+                    </div>
+                    <p id="maxDedication" class="text-lg md:text-xl text-white font-semibold leading-relaxed italic relative z-10">
+                        Mensaje especial de la canción.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- AUDIO PLAYER -->
+    <audio id="audioPlayer" preload="metadata" playsinline></audio>
+
+    <script>
+        // --- ANIMACIÓN DE FONDO (Galaxia Rosada en Movimiento) ---
+        const canvas = document.getElementById('galaxyCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, stars = [], shootingStars = [];
+        let time = 0;
+
+        function initStars() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            stars = [];
+            shootingStars = [];
+            
+            // Más estrellas para dar esa sensación profunda de Vía Láctea
+            const numStars = window.innerWidth < 768 ? 200 : 500; 
+            const maxDistance = Math.max(width, height) * 0.9;
+            
+            for(let i = 0; i < numStars; i++) {
+                // Distribuimos las estrellas en un círculo para lograr el efecto de rotación
+                const distance = Math.random() * maxDistance;
+                stars.push({
+                    angle: Math.random() * Math.PI * 2, // Posición en el círculo
+                    distance: distance, // Distancia desde el centro
+                    size: Math.random() * 1.5 + 0.2, // Tamaño
+                    // Las estrellas más cercanas al centro giran más rápido
+                    speed: (Math.random() * 0.0008 + 0.0001) * (1 - (distance / maxDistance) * 0.6),
+                    opacity: Math.random(),
+                    blinkSpeed: (Math.random() * 0.015) + 0.005,
+                    // Paleta: Blanco, Rosa pálido y Rosa fuerte
+                    color: Math.random() > 0.6 ? '255, 192, 203' : (Math.random() > 0.8 ? '225, 48, 108' : '255, 255, 255')
+                });
+            }
+        }
+
+        function createShootingStar() {
+            shootingStars.push({
+                x: Math.random() * width,
+                y: Math.random() * height * 0.3, // Salen desde la parte alta
+                length: Math.random() * 80 + 30,
+                speed: Math.random() * 15 + 8,
+                angle: Math.PI / 4 + (Math.random() * 0.2 - 0.1), // Caen en diagonal (abajo-derecha)
+                opacity: 1
+            });
+        }
+
+        function animateStars() {
+            // Fondo base oscuro y limpio
+            ctx.fillStyle = '#050005';
+            ctx.fillRect(0, 0, width, height);
+            
+            time += 0.003; // Reloj de la galaxia
+
+            // Centro de rotación (El corazón de la galaxia)
+            const centerX = width / 2;
+            const centerY = height * 0.4; 
+            const nebulaRadius = Math.max(width, height) * 0.8;
+
+            // 1. Dibujar Nebulosa Giratoria (Brillo de fondo)
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(time * 0.3); // Rotación súper lenta del fondo rosa
+            
+            const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, nebulaRadius);
+            grad.addColorStop(0, 'rgba(225, 48, 108, 0.18)'); // Núcleo intenso
+            grad.addColorStop(0.3, 'rgba(138, 21, 58, 0.08)'); // Brillo medio
+            grad.addColorStop(0.8, 'rgba(0, 0, 0, 0)'); // Bordes
+            
+            ctx.fillStyle = grad;
+            ctx.scale(1, 0.7); // Hacemos la nebulosa elíptica (achatada)
+            ctx.fillRect(-nebulaRadius, -nebulaRadius, nebulaRadius * 2, nebulaRadius * 2);
+            ctx.restore();
+
+            // 2. Dibujar y mover Estrellas Regulares
+            stars.forEach(star => {
+                star.angle += star.speed; // Mover en su órbita
+                
+                // Calcular nueva posición con ligero efecto 3D/Elíptico
+                const x = centerX + Math.cos(star.angle) * star.distance;
+                const y = centerY + Math.sin(star.angle) * star.distance * 0.7; // El 0.7 la achata
+
+                // Parpadeo suave
+                star.opacity += star.blinkSpeed;
+                if (star.opacity > 1 || star.opacity < 0.1) star.blinkSpeed *= -1;
+
+                // Difuminar estrellas si se alejan mucho del centro
+                const edgeFade = 1 - (star.distance / nebulaRadius);
+                const finalOpacity = Math.max(0, Math.min(star.opacity, edgeFade * 1.5));
+
+                ctx.beginPath();
+                ctx.arc(x, y, star.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${star.color}, ${finalOpacity})`;
+                ctx.fill();
+            });
+
+            // 3. Estrellas Fugaces (1% de probabilidad por fotograma)
+            if (Math.random() < 0.015) createShootingStar();
+
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                let ss = shootingStars[i];
+                ss.x += Math.cos(ss.angle) * ss.speed;
+                ss.y += Math.sin(ss.angle) * ss.speed;
+                ss.opacity -= 0.015; // Se desvanecen rápidamente
+
+                if (ss.opacity <= 0) {
+                    shootingStars.splice(i, 1);
+                    continue;
+                }
+
+                // Dibujar el trazo de la estrella fugaz
+                ctx.beginPath();
+                const gradSS = ctx.createLinearGradient(
+                    ss.x, ss.y, 
+                    ss.x - Math.cos(ss.angle) * ss.length, 
+                    ss.y - Math.sin(ss.angle) * ss.length
+                );
+                gradSS.addColorStop(0, `rgba(255, 255, 255, ${ss.opacity})`);
+                gradSS.addColorStop(1, `rgba(225, 48, 108, 0)`);
+                
+                ctx.strokeStyle = gradSS;
+                ctx.lineWidth = 1.5;
+                ctx.moveTo(ss.x, ss.y);
+                ctx.lineTo(ss.x - Math.cos(ss.angle) * ss.length, ss.y - Math.sin(ss.angle) * ss.length);
+                ctx.stroke();
+            }
+
+            requestAnimationFrame(animateStars);
+        }
+
+        window.addEventListener('resize', initStars);
+        initStars();
+        animateStars();
+
+        // --- LÓGICA DEL REPRODUCTOR SPOTIFY ---
+        const playlistData = [
+            {
+                id: 1,
+                title: "Te Quiero Tanto",
+                artist: "Kevin Kaarl",
+                file: "music1.mp3",
+                cover: "music1.png",
+                album: "San Lucas",
+                duration: "0:00",
+                dedication: "Para que nunca se te olvide cuánto te quiero. Escucharla me hace pensar en lo bonito que se siente tenerte cerca y en todo lo que estamos construyendo juntos."
+            },
+            {
+                id: 2,
+                title: "Sailor Song",
+                artist: "Gigi",
+                file: "music2.mp3",
+                cover: "music2.png",
+                album: "Single",
+                duration: "0:00",
+                dedication: "Porque cada detalle tuyo me atrapa y me hace sentir que encajamos perfecto. Es de esas canciones que se sienten exactamente como tú."
+            },
+            {
+                id: 3,
+                title: "Tiroteo",
+                artist: "Marc Seguí",
+                file: "music3.mp3",
+                cover: "music3.png",
+                album: "Thermo Mix",
+                duration: "0:00",
+                dedication: "Por ser la primera canción que me dedicaste en una historia. Desde ese momento supe que quería estar bien juntito a ti, justo como lo dice la letra."
+            },
+            {
+                id: 4,
+                title: "Lo Arriesgo Todo",
+                artist: "Bruno Mars",
+                file: "music4.mp3",
+                cover: "music4.png",
+                album: "An Evening with Silk Sonic",
+                duration: "0:00",
+                dedication: "Porque por ti me la juego completa y sin dudarlo. Contigo vale la pena tomar cualquier riesgo, sabiendo que el premio es estar a tu lado."
+            },
+            {
+                id: 5,
+                title: "Agosto",
+                artist: "Bad Bunny",
+                file: "music5.mp3",
+                cover: "music5.png",
+                album: "Un Verano Sin Ti",
+                duration: "0:00",
+                dedication: "Para recordarte que cualquier día o mes a tu lado se siente inolvidable. Eres ese verano y ese calor bonito que no quiero que se acabe nunca."
+            }
+        ];
+
+        let currentTrackIndex = 0;
+        let isPlaying = false;
+        let isShuffle = false;
+        let isRepeat = false;
+        let isMaximized = false;
+        let likedSongs = new Set();
+        const audio = document.getElementById('audioPlayer');
+
+        // Efecto scroll en barra superior
+        const mainContainer = document.getElementById('mainContainer');
+        const topBarBg = document.getElementById('topBarBg');
+        mainContainer.addEventListener('scroll', () => {
+            const scrollY = mainContainer.scrollTop;
+            const opacity = Math.min(scrollY / 150, 1);
+            topBarBg.style.opacity = opacity;
+        });
+        
+        function formatTime(seconds) {
+            if (isNaN(seconds) || !isFinite(seconds)) return "0:00";
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        function initApp() {
+            renderTrackList();
+            loadDurations();
+            updateUI(0);
+        }
+
+        function loadDurations() {
+            let totalSecs = 0;
+            let loaded = 0;
+            
+            playlistData.forEach((track, index) => {
+                const temp = new Audio();
+                temp.src = track.file;
+                temp.addEventListener('loadedmetadata', () => {
+                    track.duration = formatTime(temp.duration);
+                    const el = document.getElementById(`time-${index}`);
+                    if(el) el.textContent = track.duration;
+                    
+                    totalSecs += temp.duration;
+                    loaded++;
+                    if(loaded === playlistData.length) {
+                        document.getElementById('totalPlaylistTime').textContent = `aprox. ${Math.ceil(totalSecs/60)} min`;
+                    }
+                });
+                temp.addEventListener('error', () => {
+                    // Fallback visual robusto
+                    track.duration = "3:30"; 
+                    const el = document.getElementById(`time-${index}`);
+                    if(el) el.textContent = "3:30";
+                });
+            });
+        }
+
+        function renderTrackList() {
+            const list = document.getElementById('songList');
+            list.innerHTML = '';
+            
+            playlistData.forEach((track, index) => {
+                const isActive = index === currentTrackIndex;
+                const row = document.createElement('div');
+                
+                // Diseño de fila adaptativo: PC (Grid), Móvil (Flex/Grid simplificado)
+                row.className = `grid grid-cols-[40px_1fr_40px] md:grid-cols-[16px_minmax(120px,_4fr)_minmax(120px,_2fr)_minmax(120px,_1fr)] gap-3 md:gap-4 px-2 md:px-4 py-2 hover:bg-white/10 rounded-md transition cursor-pointer group items-center ${isActive ? 'bg-white/10' : ''}`;
+                
+                row.onclick = (e) => {
+                    if (e.target.closest('.like-btn')) return;
+                    if (currentTrackIndex === index && audio.src) {
+                        togglePlay();
+                    } else {
+                        selectTrack(index);
+                    }
+                };
+
+                const numberCol = isActive && isPlaying
+                    ? `<i class="fa-solid fa-chart-simple text-spotify-pink text-xs md:text-sm animate-pulse"></i>`
+                    : `<span class="group-hover:hidden text-spotify-text text-sm md:text-base ${isActive ? 'text-spotify-pink font-bold' : ''}">${index + 1}</span>
+                       <i class="fa-solid fa-play text-white text-xs md:text-sm hidden group-hover:block ml-1 md:ml-0.5"></i>`;
+
+                row.innerHTML = `
+                    <div class="text-center md:text-right flex justify-center md:justify-end">${numberCol}</div>
+                    <div class="flex items-center gap-3 overflow-hidden">
+                        <img src="${track.cover}" class="w-12 h-12 md:w-10 md:h-10 rounded object-cover shadow flex-shrink-0" onerror="this.src='https://placehold.co/80/181818/fff'">
+                        <div class="flex flex-col min-w-0 w-full">
+                            <span class="font-medium truncate text-sm md:text-base ${isActive ? 'text-spotify-pink' : 'text-white'}">${track.title}</span>
+                            <span class="text-xs md:text-sm text-spotify-text hover:underline truncate">${track.artist}</span>
+                        </div>
+                    </div>
+                    <div class="text-sm text-spotify-text hover:underline hidden md:block truncate">${track.album}</div>
+                    <div class="text-right flex items-center justify-end gap-2 md:gap-4 text-sm text-spotify-text font-medium">
+                        <button class="like-btn md:opacity-0 md:group-hover:opacity-100 transition hover:scale-110 p-2 md:p-0" onclick="toggleLike(${index})">
+                            <i class="${likedSongs.has(index) ? 'fa-solid text-spotify-pink opacity-100' : 'fa-regular hover:text-white'} fa-heart text-base md:text-lg"></i>
+                        </button>
+                        <span id="time-${index}" class="w-10 hidden md:block">${track.duration}</span>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function selectTrack(index) {
+            currentTrackIndex = index;
+            updateUI(index);
+            audio.src = playlistData[index].file;
+            
+            try {
+                const playPromise = audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(_ => {
+                        isPlaying = true;
+                        syncPlayState();
+                        renderTrackList();
+                    }).catch(error => {
+                        console.log("Auto-play prevenido. Esperando interacción.", error);
+                        isPlaying = false;
+                        syncPlayState();
+                        renderTrackList();
+                    });
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function updateUI(index) {
+            const track = playlistData[index];
+            
+            // Bottom
+            document.getElementById('bottomTitle').textContent = track.title;
+            document.getElementById('bottomArtist').textContent = track.artist;
+            document.getElementById('bottomCover').src = track.cover;
+            
+            // Sidebar
+            document.getElementById('sidebarTitle').textContent = track.title;
+            document.getElementById('sidebarArtist').textContent = track.artist;
+            document.getElementById('sidebarCover').src = track.cover;
+            document.getElementById('sidebarDedication').textContent = track.dedication;
+
+            // Maximized
+            document.getElementById('maxTitle').textContent = track.title;
+            document.getElementById('maxArtist').textContent = track.artist;
+            document.getElementById('maxCover').src = track.cover;
+            document.getElementById('maxDedication').textContent = track.dedication;
+
+            syncLikeState();
+        }
+
+        function togglePlay() {
+            if (!audio.src) audio.src = playlistData[currentTrackIndex].file;
+            
+            if (isPlaying) {
+                audio.pause();
+                isPlaying = false;
+            } else {
+                audio.play().then(() => isPlaying = true).catch(e => console.log(e));
+            }
+            
+            setTimeout(() => {
+                syncPlayState();
+                renderTrackList();
+            }, 50);
+        }
+
+        function syncPlayState() {
+            const icons = ['mainPlayIcon', 'bottomPlayPauseIcon', 'mobilePlayPauseIcon', 'maxPlayPauseIcon'];
+            icons.forEach(id => {
+                const icon = document.getElementById(id);
+                if(icon) icon.className = isPlaying ? "fa-solid fa-pause ml-0 text-current" : "fa-solid fa-play ml-1 text-current";
+            });
+        }
+
+        function playNextTrack() {
+            if(isShuffle) {
+                let next = currentTrackIndex;
+                while(next === currentTrackIndex && playlistData.length > 1) {
+                    next = Math.floor(Math.random() * playlistData.length);
+                }
+                currentTrackIndex = next;
+            } else {
+                currentTrackIndex = (currentTrackIndex + 1) % playlistData.length;
+            }
+            selectTrack(currentTrackIndex);
+        }
+
+        function playPrevTrack() {
+            if (audio.currentTime > 3) {
+                audio.currentTime = 0;
+            } else {
+                currentTrackIndex = (currentTrackIndex - 1 + playlistData.length) % playlistData.length;
+                selectTrack(currentTrackIndex);
+            }
+        }
+
+        function toggleLike(index) {
+            if (likedSongs.has(index)) likedSongs.delete(index);
+            else likedSongs.add(index);
+            if(index === currentTrackIndex) syncLikeState();
+            renderTrackList();
+        }
+        function toggleLikeCurrent() { toggleLike(currentTrackIndex); }
+
+        function syncLikeState() {
+            const isLiked = likedSongs.has(currentTrackIndex);
+            const classStr = isLiked ? "fa-solid fa-heart text-spotify-pink" : "fa-regular fa-heart";
+            ['bottomLikeIcon', 'sidebarLikeIcon', 'maxLikeIcon'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.className = classStr;
+            });
+        }
+
+        function handleBottomPlayerClick(e) {
+            if (window.innerWidth < 768) {
+                if (!e.target.closest('#mobilePlayPauseIcon') && !e.target.closest('#bottomLikeIcon')) {
+                    toggleMaximize();
+                }
+            }
+        }
+
+        function toggleMaximize() {
+            isMaximized = !isMaximized;
+            const view = document.getElementById('maximizedView');
+            if(isMaximized) {
+                view.classList.remove('maximized-hidden');
+                view.classList.add('maximized-visible');
+                if(window.innerWidth < 768) document.body.style.overflow = 'hidden'; 
+            } else {
+                view.classList.remove('maximized-visible');
+                view.classList.add('maximized-hidden');
+                document.body.style.overflow = '';
+            }
+        }
+
+        function toggleShuffle() {
+            isShuffle = !isShuffle;
+            const state = isShuffle ? 'text-spotify-pink' : 'text-spotify-text';
+            const hoverState = isShuffle ? 'hover:text-spotify-pinkHover' : 'hover:text-white';
+            ['desktopShuffleBtn', 'mobileShuffleBtn', 'maxShuffleBtn'].forEach(id => {
+                const btn = document.getElementById(id);
+                if(btn) btn.className = `transition text-xl md:text-[15px] ${state} ${hoverState} ${id==='mobileShuffleBtn'?'p-2':''} ${id==='maxShuffleBtn'?'text-xl md:text-2xl p-2':''}`;
+            });
+        }
+
+        function toggleRepeat() {
+            isRepeat = !isRepeat;
+            const state = isRepeat ? 'text-spotify-pink' : 'text-spotify-text';
+            const hoverState = isRepeat ? 'hover:text-spotify-pinkHover' : 'hover:text-white';
+            ['repeatBtn', 'maxRepeatBtn'].forEach(id => {
+                const btn = document.getElementById(id);
+                if(btn) btn.className = `transition text-[15px] ${state} ${hoverState} ${id==='maxRepeatBtn'?'text-xl md:text-2xl p-2':''}`;
+            });
+        }
+
+        function seekTrack(value) {
+            if (audio.duration) audio.currentTime = (value / 100) * audio.duration;
+        }
+
+        function changeVolume(val) {
+            audio.volume = val;
+            const volBar = document.getElementById('bottomVolumeBar');
+            if(volBar) volBar.value = val;
+            const volIcon = document.getElementById('volumeIcon');
+            if(volIcon) {
+                if (val == 0) volIcon.className = "fa-solid fa-volume-xmark text-sm hover:text-white cursor-pointer";
+                else if (val < 0.5) volIcon.className = "fa-solid fa-volume-low text-sm hover:text-white cursor-pointer";
+                else volIcon.className = "fa-solid fa-volume-high text-sm hover:text-white cursor-pointer";
+            }
+        }
+
+        audio.addEventListener('timeupdate', () => {
+            if (!isNaN(audio.duration) && isFinite(audio.duration)) {
+                const p = (audio.currentTime / audio.duration) * 100;
+                const ct = formatTime(audio.currentTime);
+                const tt = formatTime(audio.duration);
+                
+                document.getElementById('bottomProgressBar').value = p;
+                document.getElementById('bottomCurrentTime').textContent = ct;
+                document.getElementById('bottomTotalTime').textContent = tt;
+                
+                const miniProg = document.getElementById('mobileMiniProgress');
+                if(miniProg) miniProg.style.width = `${p}%`;
+                
+                document.getElementById('maxProgressBar').value = p;
+                document.getElementById('maxCurrentTime').textContent = ct;
+                document.getElementById('maxTotalTime').textContent = tt;
+            }
+        });
+
+        audio.addEventListener('ended', () => {
+            if (isRepeat) { audio.currentTime = 0; audio.play(); } 
+            else { playNextTrack(); }
+        });
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
